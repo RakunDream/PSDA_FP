@@ -40,7 +40,7 @@
 - **Dicari & disaring berdasarkan:**
   - **Kata kunci:** **judul buku** atau **nama penulis** (tetap cocok meski *typo*).
   - **Filter tambahan:** **multi-genre**, **rating minimum**, dan **rentang jumlah halaman** (*dual-range slider*).
-  - **Fitur Urutkan (*Sorting*):** pengguna bisa langsung mengurutkan katalog berdasarkan **Relevansi**, **Alfabetikal (Judul A–Z / Z–A)**, **Jumlah Halaman (Terpendek / Terpanjang)**, maupun **Rating (Tertinggi / Terendah)**.
+  - **Fitur Urutkan (*Multi-Select Sorting*):** dropdown multi-pilih untuk **Judul**, **Halaman**, dan **Rating** dengan pengaturan arah **Ascending (`↑ Asc`) / Descending (`↓ Desc`)** pada masing-masing pilihan sesuai urutan prioritas.
 - **Algoritma & Struktur Data:** Normalisasi & **Levenshtein Fuzzy Search (*Dynamic Programming*)** (`levenshtein`, `sim`, `skor_manual`, `THRESHOLD = 70`), **Pencarian Linear + Sorting** (`cari`), **Balanced BST** (*autocomplete*), **Filtering & Sorting**, **Hashing `SHA-256` + Hash Set** untuk cover grid 5 kolom, serta **Hash Map** (`new Map()`) untuk *pop-up* detail buku.
 
 ---
