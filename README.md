@@ -60,9 +60,24 @@
 
 ---
 
-## Menjalankan Aplikasi
+## Cara Menjalankan Program
 
-```bash
-pip install -r requirements.txt
-python -m streamlit run app.py
-```
+### Prasyarat
+- **Python 3.10 atau lebih baru** (disarankan memiliki `pip` aktif).
+- Pastikan folder `data/`, `recommendation_references/`, dan `assets/` berada di direktori yang sama dengan `app.py`.
+
+### Langkah Menjalankan Secara Lokal
+1. **Unduh atau *clone* repository** ini ke komputer Anda, lalu buka terminal / Command Prompt (CMD) dan masuk ke folder proyek:
+   ```bash
+   cd path/ke/folder/Numinous
+   ```
+2. **Instal seluruh library yang dibutuhkan** (`streamlit>=1.51.0`, `pandas`, `openpyxl`, `pillow`):
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. **Jalankan aplikasi Streamlit:**
+   ```bash
+   python -m streamlit run app.py
+   ```
+4. **Buka di browser:** Aplikasi akan otomatis terbuka pada alamat `http://localhost:8501`.
+5. **Menghentikan program:** Kembali ke jendela terminal/CMD lalu tekan `Ctrl + C`.
