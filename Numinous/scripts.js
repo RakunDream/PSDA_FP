@@ -48,6 +48,21 @@ function getScrollTop() {
 }
 
 function getPrimaryScrollTarget() {
+  const scrollable = (el) => {
+    if (!el || el.scrollHeight <= el.clientHeight + 10) return false;
+    if (el === document.scrollingElement) return true;
+    const oy = window.getComputedStyle(el).overflowY;
+    return oy === "auto" || oy === "scroll" || oy === "overlay";
+  };
+  for (const el of getScrollContainers()) {
+    if (scrollable(el)) return el;
+  }
+  const root = document.getElementById("numinous-root");
+  let cur = root ? root.parentElement : null;
+  while (cur) {
+    if (scrollable(cur)) return cur;
+    cur = cur.parentElement;
+  }
   for (const el of getScrollContainers()) {
     if (el.scrollHeight > el.clientHeight + 10) return el;
   }
@@ -1762,6 +1777,31 @@ export default function (component) {
 
   morphBrand.addEventListener("click", () => {
     switchPage("main", "section-hero");
+  });
+
+  // Forward wheel / trackpad scroll over fixed overlays (Numinous title, search bar, header)
+  [morphBrand, morphSearch, headerBar, topNav, emottCtaBtn].filter(Boolean).forEach((el) => {
+    el.addEventListener(
+      "wheel",
+      (e) => {
+        if (e.target && e.target.closest && e.target.closest("#ac-dropdown.is-open")) return;
+        if (Math.abs(e.deltaY) < 0.01) return;
+        e.preventDefault();
+        const dy =
+          e.deltaMode === 1
+            ? e.deltaY * 32
+            : e.deltaMode === 2
+              ? e.deltaY * window.innerHeight
+              : e.deltaY;
+        const target = getPrimaryScrollTarget();
+        if (target === window) {
+          window.scrollBy(0, dy);
+        } else {
+          target.scrollTop += dy;
+        }
+      },
+      { passive: false }
+    );
   });
 
   // Live Autocomplete Search Input
