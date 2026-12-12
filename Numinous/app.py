@@ -291,7 +291,7 @@ def execute_book_search(
     min_rating: float,
     pages_min: int,
     pages_max: int,
-    sort_by: str = "default",
+    sort_rules_tuple: tuple[tuple[str, str], ...] = (),
 ) -> tuple[list[int], int]:
     pool = _books_df
 
@@ -310,32 +310,36 @@ def execute_book_search(
     if q_clean:
         hasil, total = cari(pool, q_clean, batas=THRESHOLD, jumlah=None)
         ordered_indices = [int(idx) for _, idx in hasil]
-        if sort_by == "default" or not ordered_indices:
+        if not sort_rules_tuple or not ordered_indices:
             return ordered_indices, int(total)
         pool = pool.loc[ordered_indices]
 
-    if sort_by == "title_asc":
-        key_col = pool["_judul_n"].replace("", pd.NA)
-        sorted_pool = pool.assign(_sort_key=key_col).sort_values(by="_sort_key", ascending=True, na_position="last")
-    elif sort_by == "title_desc":
-        key_col = pool["_judul_n"].replace("", pd.NA)
-        sorted_pool = pool.assign(_sort_key=key_col).sort_values(by="_sort_key", ascending=False, na_position="last")
-    elif sort_by == "pages_asc":
-        valid_pages = pool["pages"].where(pool["pages"] > 0)
-        sorted_pool = pool.assign(_sort_key=valid_pages).sort_values(by="_sort_key", ascending=True, na_position="last")
-    elif sort_by == "pages_desc":
-        valid_pages = pool["pages"].where(pool["pages"] > 0)
-        sorted_pool = pool.assign(_sort_key=valid_pages).sort_values(by="_sort_key", ascending=False, na_position="last")
-    elif sort_by == "rating_asc":
-        valid_rating = pool["rating_score"].where(pool["rating_score"] > 0)
-        sorted_pool = pool.assign(_sort_key=valid_rating).sort_values(
-            by=["_sort_key", "rating_count"], ascending=[True, True], na_position="last"
-        )
-    else:
+    if not sort_rules_tuple:
         sorted_pool = pool.sort_values(
             by=["rating_score", "rating_count"], ascending=[False, False], na_position="last"
         )
+        ordered_indices = [int(idx) for idx in sorted_pool.index.tolist()]
+        return ordered_indices, len(ordered_indices)
 
+    work = pool.copy()
+    sort_cols: list[str] = []
+    sort_asc: list[bool] = []
+    for field, direction in sort_rules_tuple:
+        is_asc = direction != "desc"
+        if field == "title":
+            work["_sort_title"] = work["_judul_n"].replace("", pd.NA)
+            sort_cols.append("_sort_title")
+            sort_asc.append(is_asc)
+        elif field == "pages":
+            work["_sort_pages"] = work["pages"].where(work["pages"] > 0)
+            sort_cols.append("_sort_pages")
+            sort_asc.append(is_asc)
+        elif field == "rating":
+            work["_sort_rating"] = work["rating_score"].where(work["rating_score"] > 0)
+            sort_cols.append("_sort_rating")
+            sort_asc.append(is_asc)
+
+    sorted_pool = work.sort_values(by=sort_cols, ascending=sort_asc, na_position="last")
     ordered_indices = [int(idx) for idx in sorted_pool.index.tolist()]
     return ordered_indices, len(ordered_indices)
 
@@ -395,7 +399,7 @@ def main():
         "min_rating": 0,
         "pages_min": 0,
         "pages_max": PAGES_SLIDER_MAX,
-        "sort_by": "default",
+        "sort_rules": [],
         "limit": 10,
         "seq": 0,
     }
@@ -409,11 +413,24 @@ def main():
     s_pmax = min(PAGES_SLIDER_MAX, int(search_state.get("pages_max") if search_state.get("pages_max") is not None else PAGES_SLIDER_MAX))
     if s_pmin > s_pmax:
         s_pmin, s_pmax = s_pmax, s_pmin
-    s_sort = str(search_state.get("sort_by") or "default")
+
+    raw_sort_rules = search_state.get("sort_rules") or []
+    clean_sort_rules: list[tuple[str, str]] = []
+    seen_sort_fields: set[str] = set()
+    for rule in raw_sort_rules:
+        if not isinstance(rule, dict):
+            continue
+        fld = str(rule.get("field") or "").strip().lower()
+        if fld not in {"title", "pages", "rating"} or fld in seen_sort_fields:
+            continue
+        seen_sort_fields.add(fld)
+        dr = "desc" if str(rule.get("dir") or "asc").strip().lower() == "desc" else "asc"
+        clean_sort_rules.append((fld, dr))
+    s_sort_rules = tuple(clean_sort_rules)
     s_limit = max(10, int(search_state.get("limit") or 10))
 
     matched_indices, total_matches = execute_book_search(
-        books_df, s_query, s_genres, s_rating, s_pmin, s_pmax, s_sort
+        books_df, s_query, s_genres, s_rating, s_pmin, s_pmax, s_sort_rules
     )
     visible_indices = matched_indices[:s_limit]
     visible_books = [
@@ -441,7 +458,7 @@ def main():
             "pages_min": s_pmin,
             "pages_max": s_pmax,
             "pages_slider_max": PAGES_SLIDER_MAX,
-            "sort_by": s_sort,
+            "sort_rules": [{"field": f, "dir": d} for f, d in s_sort_rules],
             "limit": s_limit,
             "total": total_matches,
             "has_more": len(matched_indices) > s_limit,
@@ -460,7 +477,7 @@ def main():
                 "min_rating": 0,
                 "pages_min": 0,
                 "pages_max": PAGES_SLIDER_MAX,
-                "sort_by": "default",
+                "sort_rules": [],
                 "limit": 10,
                 "seq": 0,
             },

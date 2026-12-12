@@ -773,7 +773,7 @@ export default function (component) {
       min_rating: sData.min_rating || 0,
       pages_min: sData.pages_min || 0,
       pages_max: sData.pages_max !== undefined ? sData.pages_max : pagesSliderMax,
-      sort_by: sData.sort_by || "default",
+      sort_rules: Array.isArray(sData.sort_rules) ? sData.sort_rules.map((r) => ({ field: r.field, dir: r.dir })) : [],
       limit: sData.limit || 10,
     },
     searchLoading: false,
@@ -1045,14 +1045,46 @@ export default function (component) {
 
             <div class="filter-row">
               <span class="filter-label">Urutkan</span>
-              <div class="filter-chips" id="filter-sort-chips">
-                <button type="button" class="filter-chip is-active" data-sort-by="default">Relevansi</button>
-                <button type="button" class="filter-chip" data-sort-by="title_asc">Judul A&ndash;Z</button>
-                <button type="button" class="filter-chip" data-sort-by="title_desc">Judul Z&ndash;A</button>
-                <button type="button" class="filter-chip" data-sort-by="pages_asc">Halaman Terpendek</button>
-                <button type="button" class="filter-chip" data-sort-by="pages_desc">Halaman Terpanjang</button>
-                <button type="button" class="filter-chip" data-sort-by="rating_desc">Rating Tertinggi</button>
-                <button type="button" class="filter-chip" data-sort-by="rating_asc">Rating Terendah</button>
+              <div class="genre-control-group">
+                <div class="genre-dropdown-wrap" id="sort-dropdown-wrap">
+                  <button type="button" class="genre-dropdown-btn" id="sort-dropdown-btn" aria-expanded="false">
+                    <span id="sort-btn-label">Pilih Urutan</span>
+                    <span>&#9662;</span>
+                  </button>
+                  <div class="genre-dropdown-menu sort-dropdown-menu" id="sort-dropdown-menu">
+                    <div class="sort-option-row" data-sort-row="title">
+                      <label class="sort-check-label">
+                        <input type="checkbox" class="sort-checkbox" value="title" />
+                        <span>Judul</span>
+                      </label>
+                      <div class="sort-dir-group">
+                        <button type="button" class="sort-dir-btn is-active" data-sort-field="title" data-sort-dir="asc" title="A ke Z">&uarr; Asc</button>
+                        <button type="button" class="sort-dir-btn" data-sort-field="title" data-sort-dir="desc" title="Z ke A">&darr; Desc</button>
+                      </div>
+                    </div>
+                    <div class="sort-option-row" data-sort-row="pages">
+                      <label class="sort-check-label">
+                        <input type="checkbox" class="sort-checkbox" value="pages" />
+                        <span>Halaman</span>
+                      </label>
+                      <div class="sort-dir-group">
+                        <button type="button" class="sort-dir-btn is-active" data-sort-field="pages" data-sort-dir="asc" title="Terpendek ke Terpanjang">&uarr; Asc</button>
+                        <button type="button" class="sort-dir-btn" data-sort-field="pages" data-sort-dir="desc" title="Terpanjang ke Terpendek">&darr; Desc</button>
+                      </div>
+                    </div>
+                    <div class="sort-option-row" data-sort-row="rating">
+                      <label class="sort-check-label">
+                        <input type="checkbox" class="sort-checkbox" value="rating" />
+                        <span>Rating</span>
+                      </label>
+                      <div class="sort-dir-group">
+                        <button type="button" class="sort-dir-btn" data-sort-field="rating" data-sort-dir="asc" title="Terendah ke Tertinggi">&uarr; Asc</button>
+                        <button type="button" class="sort-dir-btn is-active" data-sort-field="rating" data-sort-dir="desc" title="Tertinggi ke Terendah">&darr; Desc</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="selected-genres-list" id="selected-sort-list"></div>
               </div>
             </div>
           </div>
@@ -1110,6 +1142,11 @@ export default function (component) {
   const genreBtnLabel = parentElement.querySelector("#genre-btn-label");
   const genreMenu = parentElement.querySelector("#genre-dropdown-menu");
   const selectedGenresList = parentElement.querySelector("#selected-genres-list");
+  const sortWrap = parentElement.querySelector("#sort-dropdown-wrap");
+  const sortBtn = parentElement.querySelector("#sort-dropdown-btn");
+  const sortBtnLabel = parentElement.querySelector("#sort-btn-label");
+  const sortMenu = parentElement.querySelector("#sort-dropdown-menu");
+  const selectedSortList = parentElement.querySelector("#selected-sort-list");
   const pagesMinRange = parentElement.querySelector("#pages-min-range");
   const pagesMaxRange = parentElement.querySelector("#pages-max-range");
   const pagesRangeFill = parentElement.querySelector("#pages-range-fill");
@@ -1502,7 +1539,7 @@ export default function (component) {
       st.searchState.min_rating > 0 ||
       st.searchState.pages_min > 0 ||
       st.searchState.pages_max < st.pagesSliderMax ||
-      (st.searchState.sort_by && st.searchState.sort_by !== "default");
+      (st.searchState.sort_rules && st.searchState.sort_rules.length > 0);
 
     searchMeta.innerHTML = `
       <div class="search-count-text">${qText}</div>
@@ -1557,7 +1594,7 @@ export default function (component) {
       min_rating: st.searchState.min_rating,
       pages_min: st.searchState.pages_min,
       pages_max: st.searchState.pages_max,
-      sort_by: st.searchState.sort_by || "default",
+      sort_rules: (st.searchState.sort_rules || []).map((r) => ({ field: r.field, dir: r.dir })),
       limit: st.searchState.limit,
       seq: st.searchSeq,
     });
@@ -1603,11 +1640,44 @@ export default function (component) {
       btn.classList.toggle("is-active", r === st.searchState.min_rating);
     });
 
-    // 2b. Sort chips (Alfabetikal, Halaman, Rating)
-    parentElement.querySelectorAll("[data-sort-by]").forEach((btn) => {
-      const key = btn.getAttribute("data-sort-by");
-      btn.classList.toggle("is-active", key === (st.searchState.sort_by || "default"));
-    });
+    // 2b. Multi-select Urutkan dropdown + Asc/Desc tags
+    const SORT_META = {
+      title: { label: "Judul", defaultDir: "asc", ascText: "Asc (A-Z)", descText: "Desc (Z-A)" },
+      pages: { label: "Halaman", defaultDir: "asc", ascText: "Asc", descText: "Desc" },
+      rating: { label: "Rating", defaultDir: "desc", ascText: "Asc", descText: "Desc" },
+    };
+    const sortRules = st.searchState.sort_rules || [];
+    const ruleMap = new Map(sortRules.map((r) => [r.field, r.dir]));
+    if (sortBtnLabel) {
+      sortBtnLabel.textContent =
+        sortRules.length > 0 ? `${sortRules.length} Urutan Dipilih` : "Pilih Urutan";
+    }
+    if (sortMenu) {
+      sortMenu.querySelectorAll(".sort-checkbox").forEach((cb) => {
+        cb.checked = ruleMap.has(cb.value);
+      });
+      sortMenu.querySelectorAll(".sort-dir-btn").forEach((btn) => {
+        const fld = btn.getAttribute("data-sort-field");
+        const dr = btn.getAttribute("data-sort-dir");
+        const activeDir = ruleMap.get(fld) || (SORT_META[fld] && SORT_META[fld].defaultDir) || "asc";
+        btn.classList.toggle("is-active", dr === activeDir);
+      });
+    }
+    if (selectedSortList) {
+      selectedSortList.innerHTML = sortRules
+        .map((r, i) => {
+          const meta = SORT_META[r.field] || { label: r.field, ascText: "Asc", descText: "Desc" };
+          const dirLabel = r.dir === "desc" ? `↓ ${meta.descText}` : `↑ ${meta.ascText}`;
+          return `
+        <span class="selected-genre-tag selected-sort-tag">
+          <span>${i + 1}. ${esc(meta.label)}</span>
+          <button type="button" class="sort-tag-dir-btn" data-toggle-sort-dir="${esc(r.field)}" title="Ubah Ascending / Descending">${dirLabel}</button>
+          <button type="button" data-remove-sort="${esc(r.field)}" aria-label="Hapus urutan ${esc(meta.label)}">&times;</button>
+        </span>
+      `;
+        })
+        .join("");
+    }
 
     // 3. Dual pages slider fill & label
     const pMin = st.searchState.pages_min;
@@ -1635,13 +1705,14 @@ export default function (component) {
     clearBtn.classList.remove("is-visible");
     acDropdown.classList.remove("is-open");
     genreMenu.classList.remove("is-open");
+    if (sortMenu) sortMenu.classList.remove("is-open");
     st.searchState = {
       query: "",
       genres: [],
       min_rating: 0,
       pages_min: 0,
       pages_max: st.pagesSliderMax,
-      sort_by: "default",
+      sort_rules: [],
       limit: 10,
     };
     syncFilterUI();
@@ -1734,6 +1805,8 @@ export default function (component) {
       acDropdown.classList.remove("is-open");
       genreMenu.classList.remove("is-open");
       genreBtn.setAttribute("aria-expanded", "false");
+      if (sortMenu) sortMenu.classList.remove("is-open");
+      if (sortBtn) sortBtn.setAttribute("aria-expanded", "false");
     }
   });
 
@@ -1887,6 +1960,10 @@ export default function (component) {
     if (!genreWrap.contains(e.target)) {
       genreMenu.classList.remove("is-open");
       genreBtn.setAttribute("aria-expanded", "false");
+    }
+    if (sortWrap && !sortWrap.contains(e.target)) {
+      sortMenu.classList.remove("is-open");
+      sortBtn.setAttribute("aria-expanded", "false");
     }
   });
 
@@ -2047,15 +2124,70 @@ export default function (component) {
     });
   });
 
-  parentElement.querySelectorAll("[data-sort-by]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      st.searchState.sort_by = btn.getAttribute("data-sort-by") || "default";
+  // Section 5: Multi-Select Urutkan Dropdown (Judul, Halaman, Rating + Asc/Desc)
+  const SORT_DEFAULT_DIRS = { title: "asc", pages: "asc", rating: "desc" };
+  if (sortBtn && sortMenu) {
+    sortBtn.addEventListener("click", () => {
+      const open = sortMenu.classList.toggle("is-open");
+      sortBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+
+    sortMenu.addEventListener("change", (e) => {
+      const cb = e.target.closest(".sort-checkbox");
+      if (!cb) return;
+      const fld = cb.value;
+      const idx = st.searchState.sort_rules.findIndex((r) => r.field === fld);
+      if (cb.checked && idx < 0) {
+        st.searchState.sort_rules.push({ field: fld, dir: SORT_DEFAULT_DIRS[fld] || "asc" });
+      } else if (!cb.checked && idx >= 0) {
+        st.searchState.sort_rules.splice(idx, 1);
+      }
       st.searchState.limit = 10;
       syncFilterUI();
-      renderSkeletons();
       pushSearchState();
     });
-  });
+
+    sortMenu.addEventListener("click", (e) => {
+      const dirBtn = e.target.closest(".sort-dir-btn");
+      if (!dirBtn) return;
+      const fld = dirBtn.getAttribute("data-sort-field");
+      const dr = dirBtn.getAttribute("data-sort-dir");
+      const existing = st.searchState.sort_rules.find((r) => r.field === fld);
+      if (existing) {
+        existing.dir = dr;
+      } else {
+        st.searchState.sort_rules.push({ field: fld, dir: dr });
+      }
+      st.searchState.limit = 10;
+      syncFilterUI();
+      pushSearchState();
+    });
+  }
+
+  if (selectedSortList) {
+    selectedSortList.addEventListener("click", (e) => {
+      const toggleBtn = e.target.closest("[data-toggle-sort-dir]");
+      if (toggleBtn) {
+        const fld = toggleBtn.getAttribute("data-toggle-sort-dir");
+        const rule = st.searchState.sort_rules.find((r) => r.field === fld);
+        if (rule) {
+          rule.dir = rule.dir === "desc" ? "asc" : "desc";
+          st.searchState.limit = 10;
+          syncFilterUI();
+          pushSearchState();
+        }
+        return;
+      }
+      const remBtn = e.target.closest("[data-remove-sort]");
+      if (remBtn) {
+        const fld = remBtn.getAttribute("data-remove-sort");
+        st.searchState.sort_rules = st.searchState.sort_rules.filter((r) => r.field !== fld);
+        st.searchState.limit = 10;
+        syncFilterUI();
+        pushSearchState();
+      }
+    });
+  }
 
   // Section 5: Dual Pages Min/Max Slider
   function handlePagesSliderInput() {
