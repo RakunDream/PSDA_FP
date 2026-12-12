@@ -1,68 +1,47 @@
 # NUMINOUS — Web Aplikasi Penemuan & Kurasi Buku
 
-**NUMINOUS** adalah aplikasi web berbasis **Streamlit** yang dirancang untuk **membantu dan mempermudah orang dalam menemukan buku bacaan yang tepat** dari lebih dari **14.800 judul buku** — cepat, personal, dan tanpa ribet.
+**NUMINOUS** adalah aplikasi web berbasis **Streamlit** yang dirancang untuk **membantu dan mempermudah pembaca menemukan buku yang tepat** dari lebih dari **14.800 judul buku** — cepat, personal, dan tanpa ribet.
 
 ---
 
-## Mengapa NUMINOUS Dibuat? (Tujuan & Manfaat bagi Pengguna)
+## Tujuan & Manfaat bagi Pengguna
 
-Memilih buku dari ribuan pilihan sering membuat pembaca bingung, kehabisan waktu, atau menyerah duluan karena tidak hafal judul persisnya. **NUMINOUS** hadir untuk mempermudah seluruh proses tersebut:
-
-- **Tidak perlu hafal ejaan persis:** Salah ketik (*typo*) pada judul atau nama penulis tetap menemukan buku yang dimaksud.
-- **Tidak perlu bingung mau baca apa hari ini:** Tersedia rekomendasi otomatis sesuai hari, karakter zodiak, hingga suasana hati yang sedang dirasakan.
-- **Hemat waktu memilih:** Ribuan katalog bisa langsung dipersempit berdasarkan genre favorit, rating pembaca, dan ketebalan buku sesuai waktu luang pengguna.
-- **Keputusan lebih cepat:** Seluruh informasi penting buku (rating, jumlah halaman, kategori ketebalan, penerbit, tahun terbit, hingga alasan rekomendasi) bisa langsung dilihat dalam satu klik.
+- **Tidak perlu hafal ejaan persis:** Salah ketik (*typo*) pada judul atau nama penulis tetap menemukan buku yang dicari.
+- **Tidak perlu bingung mau baca apa:** Rekomendasi langsung tersedia berdasarkan hari ini, karakter zodiak, hingga suasana hati yang sedang dirasakan.
+- **Hemat waktu memilih:** Ribuan katalog mudah disaring sesuai genre favorit, rating pembaca, dan ketebalan halaman.
+- **Keputusan baca dalam 1 klik:** Klik cover mana saja untuk melihat ringkasan lengkap buku (rating, jumlah halaman & kategori ketebalan, tahun terbit, penerbit, bahasa, dan alasan rekomendasi).
 
 ---
 
-## Fungsionalitas Utama & Struktur Data / Algoritma di Tiap Section
+## Fungsionalitas Utama di Tiap Section
 
-### 1. Beranda (*Hero*) & *Search Bar* Global (*Live Autocomplete*)
-- **Manfaat untuk pengguna:** Mempercepat pencarian sejak pengguna baru mulai mengetik — cukup tulis beberapa huruf awal judul buku atau nama penulis, daftar saran langsung muncul otomatis tanpa harus mengetik lengkap.
-- **Struktur Data & Algoritma yang Bekerja:**
-  - **Normalisasi Teks** (`normalisasi` di `algorithms.py`) — membersihkan huruf kapital, aksen, dan tanda baca.
-  - **Sorting & Balanced Binary Search Tree (BST)** (`make_tree`, `build_balanced` di `algorithms.py`) — mengurutkan data unik lalu membangun dua pohon BST seimbang (`title_tree` dan `author_tree`) dengan pendekatan *Divide & Conquer*.
-  - **In-Order Traversal + Range Pruning pada BST** (`prefix_search`, `rekomendasi` di `algorithms.py`) — menelusuri hanya cabang BST yang sesuai awalan kata kunci.
-  - **Hash Table / Hash Set** (`seen = set()` di `app.py#get_autocomplete_suggestions`) — mencegah duplikasi saran judul/penulis dalam $O(1)$.
-  - **Fuzzy Search & Sorting** (`cari` di `algorithms.py`) — dijalankan saat pengguna menekan Enter untuk langsung menuju hasil pencarian di bagian Koleksi.
+### 1. Beranda (*Hero*) & *Live Autocomplete*
+- **Manfaat:** Cukup ketik beberapa huruf awal, saran judul dan penulis langsung muncul agar pencarian jauh lebih cepat.
+- **Dicari berdasarkan:** awalan **judul buku** dan **nama penulis** (*prefix*).
+- **Algoritma & Struktur Data:** Normalisasi teks (`normalisasi`), **Balanced Binary Search Tree (BST)** (`make_tree`, `build_balanced`, `prefix_search`, `rekomendasi`), **Sorting**, dan **Hash Set** (`seen`) untuk mencegah saran ganda.
 
 ### 2. Hari Ini (*Daily Zodiac Spotlight*)
-- **Manfaat untuk pengguna:** Membantu pembaca yang belum tahu mau baca apa hari ini dengan langsung menampilkan zodiak aktif sesuai tanggal sistem beserta 1 buku sorotan utama dan 4 buku pendamping.
-- **Struktur Data & Algoritma yang Bekerja:**
-  - **Hash Table Zodiak (Fungsi Hash Modulo)** (`hash_zodiac(m=26)`, `create_zodiac_dictionary`, `search_zodiac` di `algorithms.py`) — mencari metadata zodiak aktif dalam kompleksitas **$O(1)$**.
-  - **Hash Map / Dictionary** (`ZODIAC_GLYPHS_SVG`, `ZODIAC_HUE_MAP` di `editorial_data.py`) — memetakan nama zodiak ke ikon SVG dan warna galaksi dalam $O(1)$.
-  - **Filtering & Sorting** (`_select_zodiac_books` di `app.py`) — menyaring buku sesuai halaman minimal, genre zodiak, dan penulis rujukan, lalu mengurutkan (*sorting*) dari `rating_score` dan `rating_count` tertinggi.
-  - **Hashing (`SHA-256`) & Hash Set** (`assign_cover_styles`, `pick_cover_motif` di `editorial_data.py`) — memetakan kata kunci judul (`tokens = set(...)`) ke 36 motif *fine-line art* dan memilih palet warna tanpa tabrakan dengan buku bersebelahan (`forbidden_palettes`, `forbidden_motifs`).
-  - **Hash Map Frontend** (`registry = new Map()` di `scripts.js`) — menyimpan data buku tiap cover untuk membuka *modal* detail buku dalam $O(1)$.
+- **Manfaat:** Langsung memberi inspirasi bacaan harian (1 buku sorotan utama + 4 pendamping) tanpa perlu mencari manual.
+- **Rekomendasi dicari berdasarkan:** **tanggal hari ini** → mendeteksi **zodiak aktif** → menyaring buku berdasarkan **genre**, **penulis rujukan**, dan **halaman minimal** zodiak tersebut, lalu memilih yang **rating & jumlah penilainya tertinggi**.
+- **Algoritma & Struktur Data:** **Hash Table Zodiak** berbasis fungsi hash modulo (`hash_zodiac(m=26)`, `search_zodiac` — $O(1)$), **Hash Map** (`ZODIAC_GLYPHS_SVG`, `ZODIAC_HUE_MAP`), **Filtering & Sorting**, **Hashing `SHA-256` + Hash Set** untuk desain & motif cover, serta **Hash Map** (`new Map()`) untuk detail buku.
 
 ### 3. Zodiak (*Interactive Zodiac Wheel*)
-- **Manfaat untuk pengguna:** Mempermudah pengguna mengeksplorasi rekomendasi bacaan yang selaras dengan karakter 12 zodiak cukup dengan memutar roda zodiak secara interaktif.
-- **Struktur Data & Algoritma yang Bekerja:**
-  - **Hash Table Zodiak (Fungsi Hash Modulo)** (`hash_zodiac(m=26)`, `create_zodiac_dictionary`, `search_zodiac` di `algorithms.py`) — lookup metadata ke-12 zodiak dalam **$O(1)$**.
-  - **Hash Map / Dictionary** (`ZODIAC_GLYPHS_SVG`, `ZODIAC_HUE_MAP` di `editorial_data.py`) — mengambil ikon simbol zodiak dan pergeseran warna galaksi dalam $O(1)$.
-  - **Filtering & Sorting** (`_select_zodiac_books` di `app.py`) — menyaring dan mengurutkan 5 buku terbaik per zodiak berdasarkan `rating_score` dan `rating_count` tertinggi.
-  - **Hashing (`SHA-256`) & Hash Set** (`assign_cover_styles`, `pick_cover_motif` di `editorial_data.py`) — menentukan gaya palet dan ilustrasi *fine-line* cover sesuai judul tanpa pengulangan tetangga.
-  - **Hash Map Frontend** (`registry = new Map()` di `scripts.js`) — menampilkan detail buku instan saat cover diklik.
+- **Manfaat:** Memudahkan pengguna menjelajahi bacaan sesuai karakter 12 zodiak cukup dengan memutar roda zodiak.
+- **Rekomendasi dicari berdasarkan:** **zodiak yang dipilih** → mencocokkan aturan **genre**, **penulis rujukan**, dan **halaman minimal** → menampilkan 5 buku dengan **rating & jumlah penilai tertinggi**.
+- **Algoritma & Struktur Data:** **Hash Table Zodiak** (`hash_zodiac(m=26)`, `search_zodiac` — $O(1)$), **Hash Map** ikon & warna galaksi, **Filtering & Sorting**, **Hashing `SHA-256` + Hash Set** untuk cover buku, serta **Hash Map** (`new Map()`) untuk detail buku.
 
 ### 4. Halaman Suasana Hati — *How is your day?* (*Take a look at this book*)
-- **Manfaat untuk pengguna:** Mempermudah pengguna menemukan bacaan yang cocok menemani kondisi emosional mereka saat itu (`Kesepian`, `Sedih`, `Kecewa`, `Lelah`, `Bosan`, `Bahagia`, `Cemas`, `Marah`) melalui slider *Liquid Glass* dari titik tengah, ekspresi mulut maskot kucing yang berubah sesuai emosi, kutipan motivasi otomatis, dan rekomendasi buku pada bagian ***Take a look at this book***.
-- **Struktur Data & Algoritma yang Bekerja:**
-  - **Hash Table / Hash Set (`seen_titles = set()` di `app.py`)** — memastikan 4 buku rekomendasi pada tiap emosi tidak pernah duplikat dalam kompleksitas **$O(1)$**.
-  - **Hash Table / Dictionary (`EMOTION_HUE_MAP` di `editorial_data.py` & `CAT_MOUTH_EXPRESSIONS` di `scripts.js`)** — memetakan nama emosi langsung ke warna *hue* galaksi dan bentuk SVG ekspresi mulut kucing dalam **$O(1)$**. *(Catatan: berbeda dari bagian Zodiak yang memakai fungsi hash modulo kustom `hash_zodiac()`, bagian ini memakai struktur hash table `dict`/`set` bawaan Python & objek pemetaan JS.)*
-  - **Sorting** (`build_static_editorial_payload` di `app.py`) — mengurutkan aturan rekomendasi emosi berdasarkan kolom `Prioritas`, lalu mengurutkan kandidat buku dari `rating_score` dan `rating_count` tertinggi.
-  - **Linear Search & Pemetaan Titik Spektrum** (`getNearestEmotionIndex` di `scripts.js`) — mendeteksi emosi terdekat saat pengguna menggeser slider *Liquid Glass* dari tengah ke kiri atau kanan.
-  - **Hashing (`SHA-256`) & Hash Set** (`assign_cover_styles`, `pick_cover_motif` di `editorial_data.py`) — menentukan palet warna dan ilustrasi *fine-line* tiap cover buku di *Take a look at this book*.
-  - **Hash Map Frontend** (`registry = new Map()` di `scripts.js`) — membuka *modal* detail buku dalam $O(1)$ saat kartu diklik.
+- **Manfaat:** Membantu pengguna menemukan bacaan yang selaras dengan perasaannya (`Kesepian`, `Sedih`, `Kecewa`, `Lelah`, `Bosan`, `Bahagia`, `Cemas`, `Marah`) melalui slider *Liquid Glass* dari titik tengah, ekspresi mulut maskot kucing yang berubah otomatis, dan kutipan motivasi.
+- **Rekomendasi dicari berdasarkan:** **emosi yang dipilih** → mengikuti urutan **prioritas aturan** berdasarkan **genre**, **rentang halaman (minimal–maksimal)**, dan **penulis contoh** → dipilih 4 buku unik dengan **rating & jumlah penilai tertinggi**.
+- **Algoritma & Struktur Data:** **Hash Set** (`seen_titles = set()`) untuk deduplikasi buku $O(1)$, **Hash Table / Dictionary** (`EMOTION_HUE_MAP` & `CAT_MOUTH_EXPRESSIONS`) untuk warna galaksi dan ekspresi mulut kucing $O(1)$, **Sorting** prioritas & rating, **Linear Search** titik terdekat pada slider (`getNearestEmotionIndex`), **Hashing `SHA-256` + Hash Set** untuk cover, serta **Hash Map** (`new Map()`) untuk detail buku.
 
-### 5. Koleksi (*Catalog Search, Multi-Filter & Book Detail Modal*)
-- **Manfaat untuk pengguna:** Mempermudah pencarian dan penyaringan seluruh 14.800+ buku tanpa takut salah ketik, sekaligus menyaring berdasarkan **multi-genre**, **rating minimum**, dan **rentang jumlah halaman** (*dual-range slider*). Klik cover mana saja untuk melihat ringkasan lengkap buku (rating, ketebalan `Ringan`/`Sedang`/`Tebal`, tahun terbit, penerbit, bahasa, dan alasan rekomendasi).
-- **Struktur Data & Algoritma yang Bekerja:**
-  - **Normalisasi & Fuzzy Search — Levenshtein Distance (*Dynamic Programming*)** (`normalisasi`, `levenshtein`, `sim`, `skor_manual` dengan *length pruning* & `THRESHOLD = 70` di `algorithms.py`) — menemukan judul/penulis yang mirip meski terdapat *typo*.
-  - **Pencarian Linear + Sorting Hasil** (`cari` di `algorithms.py`) — mengumpulkan seluruh buku yang lolos ambang kemiripan lalu mengurutkan (*sorting*) dari skor kemiripan tertinggi ke terendah.
-  - **Balanced BST (Autocomplete)** (`make_tree`, `prefix_search`, `rekomendasi` di `algorithms.py`) — tetap terhubung dengan *search bar* yang mendarat di bagian Koleksi.
-  - **Filtering Multi-Kriteria & Sorting** (`execute_book_search` di `app.py`) — menyaring berdasarkan genre, rating, dan halaman; saat tanpa kata kunci, katalog diurutkan (*sorting*) dari `rating_score` dan `rating_count` tertinggi.
-  - **Hashing (`SHA-256`) & Hash Set** (`assign_cover_styles`, `pick_cover_motif` di `editorial_data.py`) — mengatur distribusi warna, tipografi, dan motif *fine-line* cover agar tidak bentrok secara horizontal maupun vertikal pada grid 5 kolom.
-  - **Hash Map Frontend** (`registry = new Map()` di `scripts.js`) — menyimpan referensi buku per kartu untuk membuka *pop-up modal* detail dalam $O(1)$.
+### 5. Koleksi (*Catalog Search, Multi-Filter & Book Detail*)
+- **Manfaat:** Mempermudah eksplorasi seluruh katalog 14.800+ buku secara fleksibel sesuai kebutuhan dan waktu luang pembaca.
+- **Dicari & disaring berdasarkan:**
+  - **Kata kunci:** **judul buku** atau **nama penulis** (tetap cocok meski *typo*).
+  - **Filter tambahan:** **multi-genre**, **rating minimum**, dan **rentang jumlah halaman** (*dual-range slider*).
+  - **Urutan hasil:** berdasarkan **skor kemiripan tertinggi** saat memakai kata kunci, atau **rating & jumlah penilai tertinggi** saat menjelajah bebas.
+- **Algoritma & Struktur Data:** Normalisasi & **Levenshtein Fuzzy Search (*Dynamic Programming*)** (`levenshtein`, `sim`, `skor_manual`, `THRESHOLD = 70`), **Pencarian Linear + Sorting** (`cari`), **Balanced BST** (*autocomplete*), **Filtering & Sorting**, **Hashing `SHA-256` + Hash Set** untuk cover grid 5 kolom, serta **Hash Map** (`new Map()`) untuk *pop-up* detail buku.
 
 ---
 
@@ -71,12 +50,11 @@ Memilih buku dari ribuan pilihan sering membuat pembaca bingung, kehabisan waktu
 | File / Folder | Peran |
 | --- | --- |
 | `algorithms.py` | **Kode Dasar Struktur Data & Algoritma (Dirancang Sendiri):** Normalisasi, Levenshtein *Fuzzy Search*, *Sorting*, *Balanced BST*, dan *Hash Table* Zodiak. |
-| `app.py` | **Interface & Integrasi Streamlit:** Menghubungkan tampilan web Streamlit dengan algoritma di `algorithms.py`, mengelola *caching*, filter katalog, dan alur data. |
-| `editorial_data.py` | **Pendukung Interface Streamlit:** Serialisasi buku, palet warna & ilustrasi *fine-line* cover otomatis sesuai judul, serta pemuat aset. |
-| `styles.css` & `scripts.js` | **Tampilan & Interaksi Frontend:** Antarmuka halaman, animasi *scroll*, roda zodiak, slider *Liquid Glass*, ekspresi maskot kucing, dan *pop-up* detail buku. |
-| `data/` | Dataset katalog buku (`global_book_market_intelligence_2026.csv`), data zodiak (`rekomendasi_buku_per_zodiak.xlsx`), serta data emosi & kutipan (`bookdict_data.xlsx`). |
-| `assets/` | Aset visual web (latar belakang, partikel galaksi, maskot kucing, dan 12 emblem zodiak). |
-| `requirements.txt` | Dependensi Python untuk menjalankan aplikasi secara lokal maupun di Streamlit Community Cloud. |
+| `app.py` | **Interface & Integrasi Streamlit:** Menghubungkan antarmuka Streamlit dengan algoritma di `algorithms.py`, *caching*, filter katalog, dan alur data. |
+| `editorial_data.py` | **Pendukung Interface Streamlit:** Serialisasi buku, palet & ilustrasi *fine-line* cover sesuai judul, dan pemuat aset. |
+| `styles.css` & `scripts.js` | **Tampilan & Interaksi Frontend:** Layout, animasi *scroll*, roda zodiak, slider *Liquid Glass*, ekspresi maskot kucing, dan *modal* detail buku. |
+| `data/` & `assets/` | Dataset katalog buku (`.csv`), data zodiak & emosi (`.xlsx`), serta aset gambar (`.webp`). |
+| `requirements.txt` | Dependensi Python untuk menjalankan aplikasi lokal maupun di Streamlit Community Cloud. |
 
 ---
 
