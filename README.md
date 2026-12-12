@@ -15,30 +15,54 @@ Memilih buku dari ribuan pilihan sering membuat pembaca bingung, kehabisan waktu
 
 ---
 
-## Fungsionalitas Utama (Bagaimana Web Ini Mempermudah Pengguna)
+## Fungsionalitas Utama & Struktur Data / Algoritma di Tiap Section
 
-### 1. Cari Buku Tanpa Takut Salah Ketik (*Fuzzy Search*)
-- **Manfaat untuk pengguna:** Mempermudah pencarian ketika pengguna hanya ingat sebagian judul, salah mengeja nama penulis asing, atau mengetik tanpa tanda baca/aksen.
-- **Dukungan algoritma (`algorithms.py`):** Teks dinormalisasi (`normalisasi`), diukur kemiripannya dengan **Levenshtein Distance (*Dynamic Programming*)** (`levenshtein`, `sim`, `skor_manual`, `THRESHOLD = 70`), lalu hasil terbaik diurutkan (*sorting*) dari skor tertinggi ke terendah di `cari`.
+### 1. Beranda (*Hero*) & *Search Bar* Global (*Live Autocomplete*)
+- **Manfaat untuk pengguna:** Mempercepat pencarian sejak pengguna baru mulai mengetik — cukup tulis beberapa huruf awal judul buku atau nama penulis, daftar saran langsung muncul otomatis tanpa harus mengetik lengkap.
+- **Struktur Data & Algoritma yang Bekerja:**
+  - **Normalisasi Teks** (`normalisasi` di `algorithms.py`) — membersihkan huruf kapital, aksen, dan tanda baca.
+  - **Sorting & Balanced Binary Search Tree (BST)** (`make_tree`, `build_balanced` di `algorithms.py`) — mengurutkan data unik lalu membangun dua pohon BST seimbang (`title_tree` dan `author_tree`) dengan pendekatan *Divide & Conquer*.
+  - **In-Order Traversal + Range Pruning pada BST** (`prefix_search`, `rekomendasi` di `algorithms.py`) — menelusuri hanya cabang BST yang sesuai awalan kata kunci.
+  - **Hash Table / Hash Set** (`seen = set()` di `app.py#get_autocomplete_suggestions`) — mencegah duplikasi saran judul/penulis dalam $O(1)$.
+  - **Fuzzy Search & Sorting** (`cari` di `algorithms.py`) — dijalankan saat pengguna menekan Enter untuk langsung menuju hasil pencarian di bagian Koleksi.
 
-### 2. Saran Judul & Penulis Muncul Seketika (*Live Autocomplete*)
-- **Manfaat untuk pengguna:** Mempercepat pencarian tanpa harus mengetik judul panjang sampai selesai — cukup ketik beberapa huruf awal, daftar buku dan penulis yang cocok langsung muncul untuk dipilih.
-- **Dukungan struktur data (`algorithms.py`):** Judul dan penulis diindeks ke dalam **Balanced Binary Search Tree (BST)** (`make_tree`, `build_balanced`), kemudian dicari secara cepat melalui *In-Order Traversal* dengan *Range Pruning* (`prefix_search`, `rekomendasi`).
+### 2. Hari Ini (*Daily Zodiac Spotlight*)
+- **Manfaat untuk pengguna:** Membantu pembaca yang belum tahu mau baca apa hari ini dengan langsung menampilkan zodiak aktif sesuai tanggal sistem beserta 1 buku sorotan utama dan 4 buku pendamping.
+- **Struktur Data & Algoritma yang Bekerja:**
+  - **Hash Table Zodiak (Fungsi Hash Modulo)** (`hash_zodiac(m=26)`, `create_zodiac_dictionary`, `search_zodiac` di `algorithms.py`) — mencari metadata zodiak aktif dalam kompleksitas **$O(1)$**.
+  - **Hash Map / Dictionary** (`ZODIAC_GLYPHS_SVG`, `ZODIAC_HUE_MAP` di `editorial_data.py`) — memetakan nama zodiak ke ikon SVG dan warna galaksi dalam $O(1)$.
+  - **Filtering & Sorting** (`_select_zodiac_books` di `app.py`) — menyaring buku sesuai halaman minimal, genre zodiak, dan penulis rujukan, lalu mengurutkan (*sorting*) dari `rating_score` dan `rating_count` tertinggi.
+  - **Hashing (`SHA-256`) & Hash Set** (`assign_cover_styles`, `pick_cover_motif` di `editorial_data.py`) — memetakan kata kunci judul (`tokens = set(...)`) ke 36 motif *fine-line art* dan memilih palet warna tanpa tabrakan dengan buku bersebelahan (`forbidden_palettes`, `forbidden_motifs`).
+  - **Hash Map Frontend** (`registry = new Map()` di `scripts.js`) — menyimpan data buku tiap cover untuk membuka *modal* detail buku dalam $O(1)$.
 
-### 3. Rekomendasi Instan Harian & Sesuai Karakter Zodiak (*Hari Ini & Zodiak*)
-- **Manfaat untuk pengguna:** Membantu pengguna yang ingin langsung mendapat inspirasi bacaan tanpa harus mencari manual — mulai dari **buku sorotan hari ini** otomatis sesuai tanggal, hingga **roda 12 zodiak** yang merekomendasikan bacaan sesuai karakter, genre, penulis rujukan, dan ketebalan minimal.
-- **Dukungan struktur data (`algorithms.py`):** Metadata zodiak disimpan dalam **Hash Table** berbasis fungsi hash modulo (`hash_zodiac`, `create_zodiac_dictionary`) sehingga pencarian data zodiak berlangsung seketika dalam **$O(1)$** (`search_zodiac`).
+### 3. Zodiak (*Interactive Zodiac Wheel*)
+- **Manfaat untuk pengguna:** Mempermudah pengguna mengeksplorasi rekomendasi bacaan yang selaras dengan karakter 12 zodiak cukup dengan memutar roda zodiak secara interaktif.
+- **Struktur Data & Algoritma yang Bekerja:**
+  - **Hash Table Zodiak (Fungsi Hash Modulo)** (`hash_zodiac(m=26)`, `create_zodiac_dictionary`, `search_zodiac` di `algorithms.py`) — lookup metadata ke-12 zodiak dalam **$O(1)$**.
+  - **Hash Map / Dictionary** (`ZODIAC_GLYPHS_SVG`, `ZODIAC_HUE_MAP` di `editorial_data.py`) — mengambil ikon simbol zodiak dan pergeseran warna galaksi dalam $O(1)$.
+  - **Filtering & Sorting** (`_select_zodiac_books` di `app.py`) — menyaring dan mengurutkan 5 buku terbaik per zodiak berdasarkan `rating_score` dan `rating_count` tertinggi.
+  - **Hashing (`SHA-256`) & Hash Set** (`assign_cover_styles`, `pick_cover_motif` di `editorial_data.py`) — menentukan gaya palet dan ilustrasi *fine-line* cover sesuai judul tanpa pengulangan tetangga.
+  - **Hash Map Frontend** (`registry = new Map()` di `scripts.js`) — menampilkan detail buku instan saat cover diklik.
 
-### 4. Temukan Bacaan yang Mengerti Perasaan (*How is your day?*)
-- **Manfaat untuk pengguna:** Mempermudah pengguna memilih bacaan yang cocok menemani kondisi emosional mereka saat itu — baik saat sedang senang, bosan, lelah, kecewa, sedih, kesepian, cemas, maupun marah.
-- **Cara penggunaan:** Klik tombol **`How is your day?`** di bar atas untuk masuk ke halaman suasana hati khusus, geser slider *Liquid Glass* dari titik tengah ke kiri (sedih/sunyi) atau ke kanan (senang hingga marah), lihat respons maskot kucing & kutipan motivasi penyemangat, lalu jelajahi rekomendasi buku pada bagian ***Take a look at this book***.
+### 4. Halaman Suasana Hati — *How is your day?* (*Take a look at this book*)
+- **Manfaat untuk pengguna:** Mempermudah pengguna menemukan bacaan yang cocok menemani kondisi emosional mereka saat itu (`Kesepian`, `Sedih`, `Kecewa`, `Lelah`, `Bosan`, `Bahagia`, `Cemas`, `Marah`) melalui slider *Liquid Glass* dari titik tengah, ekspresi mulut maskot kucing yang berubah sesuai emosi, kutipan motivasi otomatis, dan rekomendasi buku pada bagian ***Take a look at this book***.
+- **Struktur Data & Algoritma yang Bekerja:**
+  - **Hash Table / Hash Set (`seen_titles = set()` di `app.py`)** — memastikan 4 buku rekomendasi pada tiap emosi tidak pernah duplikat dalam kompleksitas **$O(1)$**.
+  - **Hash Table / Dictionary (`EMOTION_HUE_MAP` di `editorial_data.py` & `CAT_MOUTH_EXPRESSIONS` di `scripts.js`)** — memetakan nama emosi langsung ke warna *hue* galaksi dan bentuk SVG ekspresi mulut kucing dalam **$O(1)$**. *(Catatan: berbeda dari bagian Zodiak yang memakai fungsi hash modulo kustom `hash_zodiac()`, bagian ini memakai struktur hash table `dict`/`set` bawaan Python & objek pemetaan JS.)*
+  - **Sorting** (`build_static_editorial_payload` di `app.py`) — mengurutkan aturan rekomendasi emosi berdasarkan kolom `Prioritas`, lalu mengurutkan kandidat buku dari `rating_score` dan `rating_count` tertinggi.
+  - **Linear Search & Pemetaan Titik Spektrum** (`getNearestEmotionIndex` di `scripts.js`) — mendeteksi emosi terdekat saat pengguna menggeser slider *Liquid Glass* dari tengah ke kiri atau kanan.
+  - **Hashing (`SHA-256`) & Hash Set** (`assign_cover_styles`, `pick_cover_motif` di `editorial_data.py`) — menentukan palet warna dan ilustrasi *fine-line* tiap cover buku di *Take a look at this book*.
+  - **Hash Map Frontend** (`registry = new Map()` di `scripts.js`) — membuka *modal* detail buku dalam $O(1)$ saat kartu diklik.
 
-### 5. Saring Katalog Sesuai Selera & Waktu Luang (*Koleksi & Detail Buku*)
-- **Manfaat untuk pengguna:** Mempermudah penyaringan ribuan buku sekaligus berdasarkan:
-  - **Multi-Genre** (bisa menggabungkan beberapa genre favorit),
-  - **Rating Minimum** (memastikan kualitas bacaan, misal 4.0+ atau 4.5+),
-  - **Rentang Jumlah Halaman** (mudah memilih buku tipis untuk bacaan singkat atau buku tebal untuk bacaan mendalam),
-  - **Ringkasan Detail Buku (1 Klik):** Cukup klik cover buku mana saja untuk melihat rating, ketebalan (`Ringan` / `Sedang` / `Tebal`), tahun terbit, penerbit, bahasa, dan alasan rekomendasi tanpa berpindah halaman.
+### 5. Koleksi (*Catalog Search, Multi-Filter & Book Detail Modal*)
+- **Manfaat untuk pengguna:** Mempermudah pencarian dan penyaringan seluruh 14.800+ buku tanpa takut salah ketik, sekaligus menyaring berdasarkan **multi-genre**, **rating minimum**, dan **rentang jumlah halaman** (*dual-range slider*). Klik cover mana saja untuk melihat ringkasan lengkap buku (rating, ketebalan `Ringan`/`Sedang`/`Tebal`, tahun terbit, penerbit, bahasa, dan alasan rekomendasi).
+- **Struktur Data & Algoritma yang Bekerja:**
+  - **Normalisasi & Fuzzy Search — Levenshtein Distance (*Dynamic Programming*)** (`normalisasi`, `levenshtein`, `sim`, `skor_manual` dengan *length pruning* & `THRESHOLD = 70` di `algorithms.py`) — menemukan judul/penulis yang mirip meski terdapat *typo*.
+  - **Pencarian Linear + Sorting Hasil** (`cari` di `algorithms.py`) — mengumpulkan seluruh buku yang lolos ambang kemiripan lalu mengurutkan (*sorting*) dari skor kemiripan tertinggi ke terendah.
+  - **Balanced BST (Autocomplete)** (`make_tree`, `prefix_search`, `rekomendasi` di `algorithms.py`) — tetap terhubung dengan *search bar* yang mendarat di bagian Koleksi.
+  - **Filtering Multi-Kriteria & Sorting** (`execute_book_search` di `app.py`) — menyaring berdasarkan genre, rating, dan halaman; saat tanpa kata kunci, katalog diurutkan (*sorting*) dari `rating_score` dan `rating_count` tertinggi.
+  - **Hashing (`SHA-256`) & Hash Set** (`assign_cover_styles`, `pick_cover_motif` di `editorial_data.py`) — mengatur distribusi warna, tipografi, dan motif *fine-line* cover agar tidak bentrok secara horizontal maupun vertikal pada grid 5 kolom.
+  - **Hash Map Frontend** (`registry = new Map()` di `scripts.js`) — menyimpan referensi buku per kartu untuk membuka *pop-up modal* detail dalam $O(1)$.
 
 ---
 
