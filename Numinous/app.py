@@ -96,9 +96,11 @@ BULAN_ID = [
 def load_all_data():
     books_df = prepare_books_dataframe(BASE_DIR / "data" / "global_book_market_intelligence_2026.csv")
     zodiac_df, zodiac_dict = prepare_zodiac_dictionary(
-        BASE_DIR / "data" / "rekomendasi_buku_per_zodiak.xlsx"
+        BASE_DIR / "recommendation_references" / "rekomendasi_buku_per_zodiak.xlsx"
     )
-    xl = pd.ExcelFile(BASE_DIR / "data" / "bookdict_data.xlsx")
+    xl = pd.ExcelFile(
+        BASE_DIR / "recommendation_references" / "emotion_recommendation_bookdict_data.xlsx"
+    )
     emosi_df = xl.parse("Emosi").dropna(subset=["Kode"]).copy()
     kutipan_df = xl.parse("Kutipan").dropna(subset=["Emosi", "Kutipan Motivasi"]).copy()
     aturan_emosi_df = xl.parse("Rekomendasi Buku").dropna(subset=["Emosi", "Genre"]).copy()

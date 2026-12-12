@@ -1,7 +1,7 @@
 """
 algorithms.py — Kode Dasar Struktur Data & Algoritma (Dirancang Sendiri).
 Mencakup:
-1. Normalisasi & Fuzzy Search (Levenshtein Distance + Sorting Timsort)
+1. Normalisasi & Fuzzy Search (Levenshtein Distance + Sorting Hasil)
 2. Balanced Binary Search Tree (BST) untuk Prefix Search / Autocomplete
 3. Hash Table (Hash Modulo) untuk Pencarian Zodiak O(1)
 """
@@ -72,7 +72,7 @@ def skor_manual(keyword, teks, batas=0):
     return skor
 
 
-# === 3. PENCARIAN LINEAR + SORTING HASIL (TIMSORT) ===
+# === 3. PENCARIAN LINEAR + SORTING HASIL (DESCENDING) ===
 def cari(df, keyword, batas=THRESHOLD, jumlah=TOP_N, idx=None):
     """Search books by title or author using skor_manual and return sorted (score, index) pairs."""
     target_df = df if idx is None else df.loc[idx]
@@ -88,7 +88,7 @@ def cari(df, keyword, batas=THRESHOLD, jumlah=TOP_N, idx=None):
         if skor >= batas:
             hasil.append((skor, i))
 
-    # Sorting: Timsort (list.sort bawaan Python), urutan skor tertinggi ke terendah
+    # Sorting hasil pencarian dari skor tertinggi ke terendah
     hasil.sort(key=lambda x: x[0], reverse=True)
     hasil_akhir = hasil if jumlah is None else hasil[:jumlah]
     return hasil_akhir, len(hasil)
@@ -127,7 +127,7 @@ def make_tree(df, kolom_asli, kolom_norm):
         if key not in data:
             data[key] = (str(asli).strip(), [])
         data[key][1].append(i)
-    # Sorting: Timsort (sorted) sebelum membangun Balanced BST (Divide & Conquer)
+    # Sorting data sebelum membangun Balanced BST (Divide & Conquer)
     items = sorted(data.items())
     return build_balanced(items, 0, len(items) - 1)
 
@@ -204,7 +204,7 @@ def prepare_books_dataframe(csv_path="data/global_book_market_intelligence_2026.
     return df
 
 
-def prepare_zodiac_dictionary(xlsx_path="data/rekomendasi_buku_per_zodiak.xlsx"):
+def prepare_zodiac_dictionary(xlsx_path="recommendation_references/rekomendasi_buku_per_zodiak.xlsx"):
     """Load zodiac Excel sheet, drop note rows, hash zodiacs, and build hash dictionary."""
     zdf = pd.read_excel(xlsx_path)
     zdf = zdf.dropna(subset=["Zodiak", "Tanggal"]).copy()
