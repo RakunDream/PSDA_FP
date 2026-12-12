@@ -53,7 +53,9 @@
 | `app.py` | **Interface & Integrasi Streamlit:** Menghubungkan antarmuka Streamlit dengan algoritma di `algorithms.py`, *caching*, filter katalog, dan alur data. |
 | `editorial_data.py` | **Pendukung Interface Streamlit:** Serialisasi buku, palet & ilustrasi *fine-line* cover sesuai judul, dan pemuat aset. |
 | `styles.css` & `scripts.js` | **Tampilan & Interaksi Frontend:** Layout, animasi *scroll*, roda zodiak, slider *Liquid Glass*, ekspresi maskot kucing, dan *modal* detail buku. |
-| `data/` & `assets/` | Dataset katalog buku (`.csv`), data zodiak & emosi (`.xlsx`), serta aset gambar (`.webp`). |
+| `data/` | Dataset utama katalog 14.800+ buku (`global_book_market_intelligence_2026.csv`). |
+| `recommendation_references/` | Folder acuan aturan rekomendasi: zodiak (`rekomendasi_buku_per_zodiak.xlsx`) dan emosi & kutipan (`emotion_recommendation_bookdict_data.xlsx`). |
+| `assets/` | Aset visual web (latar belakang, partikel galaksi, maskot kucing, dan 12 emblem zodiak berformat `.webp`). |
 | `requirements.txt` | Dependensi Python untuk menjalankan aplikasi lokal maupun di Streamlit Community Cloud. |
 
 ---
