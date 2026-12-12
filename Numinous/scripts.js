@@ -773,6 +773,7 @@ export default function (component) {
       min_rating: sData.min_rating || 0,
       pages_min: sData.pages_min || 0,
       pages_max: sData.pages_max !== undefined ? sData.pages_max : pagesSliderMax,
+      sort_by: sData.sort_by || "default",
       limit: sData.limit || 10,
     },
     searchLoading: false,
@@ -1039,6 +1040,19 @@ export default function (component) {
                   <input id="pages-max-range" type="range" min="0" max="${pagesSliderMax}" step="20" value="${pagesSliderMax}" aria-label="Halaman maksimal" />
                 </div>
                 <span class="pages-range-label" id="pages-range-label">Semua halaman</span>
+              </div>
+            </div>
+
+            <div class="filter-row">
+              <span class="filter-label">Urutkan</span>
+              <div class="filter-chips" id="filter-sort-chips">
+                <button type="button" class="filter-chip is-active" data-sort-by="default">Relevansi</button>
+                <button type="button" class="filter-chip" data-sort-by="title_asc">Judul A&ndash;Z</button>
+                <button type="button" class="filter-chip" data-sort-by="title_desc">Judul Z&ndash;A</button>
+                <button type="button" class="filter-chip" data-sort-by="pages_asc">Halaman Terpendek</button>
+                <button type="button" class="filter-chip" data-sort-by="pages_desc">Halaman Terpanjang</button>
+                <button type="button" class="filter-chip" data-sort-by="rating_desc">Rating Tertinggi</button>
+                <button type="button" class="filter-chip" data-sort-by="rating_asc">Rating Terendah</button>
               </div>
             </div>
           </div>
@@ -1487,7 +1501,8 @@ export default function (component) {
       st.searchState.genres.length > 0 ||
       st.searchState.min_rating > 0 ||
       st.searchState.pages_min > 0 ||
-      st.searchState.pages_max < st.pagesSliderMax;
+      st.searchState.pages_max < st.pagesSliderMax ||
+      (st.searchState.sort_by && st.searchState.sort_by !== "default");
 
     searchMeta.innerHTML = `
       <div class="search-count-text">${qText}</div>
@@ -1542,6 +1557,7 @@ export default function (component) {
       min_rating: st.searchState.min_rating,
       pages_min: st.searchState.pages_min,
       pages_max: st.searchState.pages_max,
+      sort_by: st.searchState.sort_by || "default",
       limit: st.searchState.limit,
       seq: st.searchSeq,
     });
@@ -1587,6 +1603,12 @@ export default function (component) {
       btn.classList.toggle("is-active", r === st.searchState.min_rating);
     });
 
+    // 2b. Sort chips (Alfabetikal, Halaman, Rating)
+    parentElement.querySelectorAll("[data-sort-by]").forEach((btn) => {
+      const key = btn.getAttribute("data-sort-by");
+      btn.classList.toggle("is-active", key === (st.searchState.sort_by || "default"));
+    });
+
     // 3. Dual pages slider fill & label
     const pMin = st.searchState.pages_min;
     const pMax = st.searchState.pages_max;
@@ -1619,6 +1641,7 @@ export default function (component) {
       min_rating: 0,
       pages_min: 0,
       pages_max: st.pagesSliderMax,
+      sort_by: "default",
       limit: 10,
     };
     syncFilterUI();
@@ -2017,6 +2040,16 @@ export default function (component) {
   parentElement.querySelectorAll("[data-filter-rating]").forEach((btn) => {
     btn.addEventListener("click", () => {
       st.searchState.min_rating = Number(btn.getAttribute("data-filter-rating"));
+      st.searchState.limit = 10;
+      syncFilterUI();
+      renderSkeletons();
+      pushSearchState();
+    });
+  });
+
+  parentElement.querySelectorAll("[data-sort-by]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      st.searchState.sort_by = btn.getAttribute("data-sort-by") || "default";
       st.searchState.limit = 10;
       syncFilterUI();
       renderSkeletons();
