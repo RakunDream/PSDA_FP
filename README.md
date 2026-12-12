@@ -19,7 +19,7 @@ Memilih buku dari ribuan pilihan sering membuat pembaca bingung, kehabisan waktu
 
 ### 1. Cari Buku Tanpa Takut Salah Ketik (*Fuzzy Search*)
 - **Manfaat untuk pengguna:** Mempermudah pencarian ketika pengguna hanya ingat sebagian judul, salah mengeja nama penulis asing, atau mengetik tanpa tanda baca/aksen.
-- **Dukungan algoritma (`algorithms.py`):** Teks dinormalisasi (`normalisasi`), diukur kemiripannya dengan **Levenshtein Distance (*Dynamic Programming*)** (`levenshtein`, `sim`, `skor_manual`, `THRESHOLD = 70`), lalu hasil terbaik diurutkan otomatis menggunakan **Timsort** (`cari`).
+- **Dukungan algoritma (`algorithms.py`):** Teks dinormalisasi (`normalisasi`), diukur kemiripannya dengan **Levenshtein Distance (*Dynamic Programming*)** (`levenshtein`, `sim`, `skor_manual`, `THRESHOLD = 70`), lalu hasil terbaik diurutkan (*sorting*) dari skor tertinggi ke terendah di `cari`.
 
 ### 2. Saran Judul & Penulis Muncul Seketika (*Live Autocomplete*)
 - **Manfaat untuk pengguna:** Mempercepat pencarian tanpa harus mengetik judul panjang sampai selesai — cukup ketik beberapa huruf awal, daftar buku dan penulis yang cocok langsung muncul untuk dipilih.
@@ -46,7 +46,7 @@ Memilih buku dari ribuan pilihan sering membuat pembaca bingung, kehabisan waktu
 
 | File / Folder | Peran |
 | --- | --- |
-| `algorithms.py` | **Kode Dasar Struktur Data & Algoritma (Dirancang Sendiri):** Normalisasi, Levenshtein *Fuzzy Search*, *Sorting* (Timsort), *Balanced BST*, dan *Hash Table* Zodiak. |
+| `algorithms.py` | **Kode Dasar Struktur Data & Algoritma (Dirancang Sendiri):** Normalisasi, Levenshtein *Fuzzy Search*, *Sorting*, *Balanced BST*, dan *Hash Table* Zodiak. |
 | `app.py` | **Interface & Integrasi Streamlit:** Menghubungkan tampilan web Streamlit dengan algoritma di `algorithms.py`, mengelola *caching*, filter katalog, dan alur data. |
 | `editorial_data.py` | **Pendukung Interface Streamlit:** Serialisasi buku, palet warna & ilustrasi *fine-line* cover otomatis sesuai judul, serta pemuat aset. |
 | `styles.css` & `scripts.js` | **Tampilan & Interaksi Frontend:** Antarmuka halaman, animasi *scroll*, roda zodiak, slider *Liquid Glass*, ekspresi maskot kucing, dan *pop-up* detail buku. |
